@@ -1,0 +1,13 @@
+### Register a new attendee — Pattern 1: Function Chaining
+# Triggers RegisterAttendeeOrchestrator which chains three activities in
+# sequence: CreateAttendee → GenerateTicket → SendConfirmationEmail. Each
+# step's output feeds the next; the orchestration returns the final Ticket.
+
+POST {{host}}/api/RegisterAttendee
+Content-Type: application/json
+
+{
+  "name": "Aksel",
+  "email": "aksel@email.no",
+  "company": "Minus 1"
+}

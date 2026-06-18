@@ -1,0 +1,11 @@
+### Send hype mail to all attendees — Pattern 2: Fan-out / Fan-in
+# Triggers SendHypeMailOrchestrator: n parallel SendEmail activities, then
+# fan-in to a HypeResult. Two attendees (indexes 4 and 11) have invalid
+# emails on purpose and end up in .Failed[]. The activity catches the format
+# error and returns Success=false — retry policy does NOT kick in because no
+# exception escapes the activity.
+
+POST {{host}}/api/SendHypeMail
+Content-Type: application/json
+
+"dashi-og-dybde-2027"

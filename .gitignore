@@ -1,0 +1,13 @@
+bin/
+obj/
+out/
+*.user
+*.suo
+.vs/
+.vscode/
+local.settings.json
+azurite-data/
+*.log
+
+# Rider HTTP client — keys/secrets, never commit
+http-client.private.env.json

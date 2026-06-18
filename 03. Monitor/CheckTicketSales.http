@@ -1,0 +1,13 @@
+### Manually trigger CheckTicketSales — Pattern 4: Monitor
+# Normally fires on a cron (every hour on the hour), but we can poke the
+# Functions admin endpoint to kick off an immediate run. Requires the function
+# app's master key (set functionMasterKey in http-client.private.env.json,
+# see Infrastructure/README.md for how to fetch).
+
+POST {{host}}/admin/functions/CheckTicketSales
+Content-Type: application/json
+x-functions-key: {{functionMasterKey}}
+
+{
+  "input": ""
+}

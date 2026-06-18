@@ -1,0 +1,31 @@
+### Start the combined chain — Pattern 3: Human Interaction (via composition)
+# FixFailedEmailOrchestrator is never triggered directly from HTTP — it only
+# runs as a sub-orchestrator of SendHypeMailWithFollowupOrchestrator. The
+# combined chain:
+#   1. SendHypeMailOrchestrator (fan-out/fan-in) as sub-orchestrator
+#   2. For each failed email, a FixFailedEmail sub-orchestrator that waits on
+#      the 'EmailCorrected' external event (2-day timeout).
+
+POST {{host}}/api/SendHypeMailWithFollowup
+Content-Type: application/json
+
+"dashi-og-dybde-2027"
+
+### List running orchestrations to find a waiting FixFailedEmail sub-instance
+# Requires the Durable system key (set durableSystemKey in
+# http-client.private.env.json, see Infrastructure/README.md for how to fetch).
+# Look for instances with name = "FixFailedEmailOrchestrator" and status = "Running".
+
+GET {{host}}/runtime/webhooks/durabletask/instances?taskHub={{taskHub}}&runtimeStatus=Running&code={{durableSystemKey}}
+Accept: application/json
+
+### Raise the EmailCorrected event on a waiting sub-instance
+# Paste the sub-orchestration instanceId from the response above (or from
+# DFM's UI) into var subInstanceId, then run.
+
+@subInstanceId = a29da83b05cd5ccb888489face7bc263
+
+POST {{host}}/runtime/webhooks/durabletask/instances/{{subInstanceId}}/raiseEvent/EmailCorrected?taskHub={{taskHub}}&code={{durableSystemKey}}
+Content-Type: application/json
+
+"william@email.no"
