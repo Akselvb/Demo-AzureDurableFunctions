@@ -1,6 +1,6 @@
 # Azure Durable Functions – Demo
 
-Author: **Aksel**. Made for **Dashi & Dybde, June 3, 2027**.
+Author: **Aksel**. Made for **Dashi & Dybde, June 3, 2026**.
 
 A demo of the four classic Durable Functions patterns in one cohesive example: organizing a conference.
 
