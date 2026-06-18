@@ -1,29 +1,28 @@
 # Azure Durable Functions – Demo
 
-Forfatter: **Aksel**. Laget til **Dashi & Dybde 03.06.2027**.
+Author: **Aksel**. Made for **Dashi & Dybde, June 3, 2027**.
 
-Demo av de fire klassiske Durable Functions-mønstrene i ett sammenhengende eksempel: arrangering av en konferanse.
+A demo of the four classic Durable Functions patterns in one cohesive example: organizing a conference.
 
-| # | Mønster | Eksempel |
-|---|---------|----------|
-| 0 | Function Chaining | Registrere en deltaker |
-| 1 | Fan-out / Fan-in | Sende hype-mail til alle påmeldte |
-| 2 | Human Interaction | Fikse feilede e-postadresser med menneskehjelp |
-| 3 | Monitor | Følge billettsalget med timer-trigget orkestrering |
+| # | Pattern | Example |
+|---|---------|---------|
+| 0 | Function Chaining | Registering an attendee |
+| 1 | Fan-out / Fan-in | Sending hype mail to everyone who signed up |
+| 2 | Human Interaction | Fixing failed email addresses with human help |
+| 3 | Monitor | Tracking ticket sales with a timer-triggered orchestration |
 
-## Kjør lokalt
+## Run locally
 
-Forutsetninger: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Azure Functions Core Tools v4](https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local), [Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite).
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Azure Functions Core Tools v4](https://learn.microsoft.com/en-us/azure/azure-functions/functions-run-local), [Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite).
 
 ```bash
 azurite --silent --location ./azurite-data &
-cd Minus1.Demos/AzureDurableFunctions
 func start
 ```
 
-Bruk [Durable Functions Monitor (DFM)](https://github.com/microsoft/DurableFunctionsMonitor) for å følge instanser. Pek den mot `UseDevelopmentStorage=true`.
+Use [Durable Functions Monitor (DFM)](https://github.com/microsoft/DurableFunctionsMonitor) to track instances. Point it at `UseDevelopmentStorage=true`.
 
-## Test mønstrene
+## Test the patterns
 
 ### 0. Chaining
 
@@ -41,9 +40,9 @@ curl -X POST http://localhost:7071/api/SendHypeMail \
   -d '"dashi-og-dybde-2027"'
 ```
 
-### 2. Human Interaction (via komposisjon)
+### 2. Human Interaction (via composition)
 
-`FixFailedEmail` trigges ikke direkte — det er en sub-orchestrator av `SendHypeMailWithFollowup`:
+`FixFailedEmail` is not triggered directly — it is a sub-orchestrator of `SendHypeMailWithFollowup`:
 
 ```bash
 curl -X POST http://localhost:7071/api/SendHypeMailWithFollowup \
@@ -51,7 +50,7 @@ curl -X POST http://localhost:7071/api/SendHypeMailWithFollowup \
   -d '"dashi-og-dybde-2027"'
 ```
 
-Finn en ventende sub-instans i DFM og send inn korrigert e-post:
+Find a pending sub-instance in DFM and submit the corrected email:
 
 ```bash
 curl -X POST "http://localhost:7071/runtime/webhooks/durabletask/instances/{subInstanceId}/raiseEvent/EmailCorrected" \
@@ -61,7 +60,7 @@ curl -X POST "http://localhost:7071/runtime/webhooks/durabletask/instances/{subI
 
 ### 3. Monitor
 
-Kjører hver hele time automatisk. Manuelt:
+Runs automatically every hour, on the hour. Manually:
 
 ```bash
 curl -X POST http://localhost:7071/admin/functions/CheckTicketSales \
@@ -69,20 +68,20 @@ curl -X POST http://localhost:7071/admin/functions/CheckTicketSales \
   -d '{"input":""}'
 ```
 
-## Teste fra Rider
+## Testing from Rider
 
-Hver mønstermappe har en `.http`-fil:
+Each pattern folder has a `.http` file:
 
-| Fil | Mønster |
+| File | Pattern |
 |---|---|
 | `00. Chaining/RegisterAttendee.http` | Function Chaining |
 | `01. FanOutFanIn/SendHypeMail.http` | Fan-out / Fan-in |
-| `02. HumanInteraction/SendHypeMailWithFollowup.http` | Komposisjon + Human Interaction |
+| `02. HumanInteraction/SendHypeMailWithFollowup.http` | Composition + Human Interaction |
 | `03. Monitor/CheckTicketSales.http` | Monitor |
 
-Velg miljø (`local` eller `azure`) via "Run with environment" øverst i editor-en. Definert i `http-client.env.json`.
+Select an environment (`local` or `azure`) via "Run with environment" at the top of the editor. Defined in `http-client.env.json`.
 
-For deployed `azure`-miljø trengs function keys — lim dem inn i en lokal `http-client.private.env.json` (gitignored):
+The deployed `azure` environment needs function keys — paste them into a local `http-client.private.env.json` (gitignored):
 
 ```json
 {
@@ -98,72 +97,72 @@ az functionapp keys list -g rg-minus1-demos -n func-minus1-demos-df \
   --query "{master:masterKey, durable:systemKeys.durabletask_extension}" -o table
 ```
 
-## Deploy til Azure
+## Deploy to Azure
 
-Bicep + scripts ligger i `Infrastructure/`.
+Bicep + scripts live in `Infrastructure/`.
 
-| Ressurs | Navn | Rolle |
-|---------|------|-------|
+| Resource | Name | Role |
+|----------|------|------|
 | Resource group | `rg-minus1-demos` | Container |
-| Storage account | `stminus1demosdf` | `AzureWebJobsStorage` + Durable Task hub-state |
-| App Service Plan | `plan-m1-marketdatahub-linux-web-prod` *(reused)* | Eksisterende Linux S1 i annen RG |
-| Function App #1 | `func-minus1-demos-df` | Demo-koden (.NET 10 isolated) |
+| Storage account | `stminus1demosdf` | `AzureWebJobsStorage` + Durable Task hub state |
+| App Service Plan | `plan-m1-marketdatahub-linux-web-prod` *(reused)* | Existing Linux S1 in another RG |
+| Function App #1 | `func-minus1-demos-df` | The demo code (.NET 10 isolated) |
 | Function App #2 | `func-minus1-demos-dfm` | Durable Functions Monitor (NuGet `DurableFunctionsMonitor.DotNetIsolated`) |
 
-Navnene settes øverst i `Infrastructure/deploy.sh`. Storage- og Function App-navn må være globalt unike — endre dem ved navnekollisjon.
+The names are set at the top of `Infrastructure/deploy.sh`. Storage and Function App names must be globally unique — change them if there's a naming collision.
 
-### Kjør deploy
+### Run the deploy
 
-Forutsetninger: `az` (logget inn), `dotnet` (.NET 10 SDK), `zip`.
+Prerequisites: `az` (logged in), `dotnet` (.NET 10 SDK), `zip`.
 
 ```bash
-cd Minus1.Demos/AzureDurableFunctions/Infrastructure
+cd Infrastructure
 ./deploy.sh             # Full deploy
-./deploy.sh --code      # Bare publiser koden (skipp Bicep + DFM-settings)
+./deploy.sh --code      # Only publish the code (skip Bicep + DFM settings)
 ```
 
-Full deploy gjør tre ting:
-1. Bicep-deploy
-2. Setter DFM app settings (additivt — bevarer auth-secret-en)
-3. `dotnet publish` + zip-deploy av demo-koden
+A full deploy does three things:
+1. Bicep deploy
+2. Sets DFM app settings (additive — preserves the auth secret)
+3. `dotnet publish` + zip deploy of the demo code
 
-`--code` hopper rett til steg 3, nyttig når du bare itererer på koden.
+`--code` jumps straight to step 3, useful when you're just iterating on the code.
 
-### Førstegangs-oppsett av Easy Auth
+### First-time Easy Auth setup
 
-DFM er beskyttet av App Service Easy Auth, satt opp manuelt i portalen (Bicep rører ikke auth). Gjør én gang etter første `./deploy.sh`:
+DFM is protected by App Service Easy Auth, set up manually in the portal (Bicep doesn't touch auth). Do this once after the first `./deploy.sh`:
 
 1. `func-minus1-demos-dfm` → **Settings → Authentication**
 2. **Add identity provider** → **Microsoft** → **"Create new app registration"** (Express)
 3. **Current tenant - Single tenant**, **Require authentication**, **HTTP 302 redirect**
 4. Save
 
-Påfølgende deploys rører ikke auth-konfigurasjonen.
+Subsequent deploys don't touch the auth configuration.
 
-> Ser du **"Login failed. Failed to load auth config. Request failed with status code 401"** i DFM-UI-en, mangler portal-oppsettet over.
+> If you see **"Login failed. Failed to load auth config. Request failed with status code 401"** in the DFM UI, the portal setup above is missing.
 
-### Rive ned
+### Tear down
 
 ```bash
 ./teardown.sh
 ```
 
-AAD-app-registreringen overlever (lever i Entra ID, ikke i RG-en). Etter ny deploy må du enten gjenta portal-oppsettet (Express gjenbruker app reg-en), eller slette den først:
+The AAD app registration survives (it lives in Entra ID, not in the RG). After a new deploy you must either repeat the portal setup (Express reuses the app registration), or delete it first:
 
 ```bash
 az ad app delete --id 19721877-956e-4078-af96-a0a40f05da66
 ```
 
-## Mappestruktur
+## Folder structure
 
 ```
-AzureDurableFunctions/
-├── Models/                Felles datatyper
-├── 00. Chaining/          Mønster 0 – RegisterAttendee
-├── 01. FanOutFanIn/       Mønster 1 – SendHypeMail
-├── 02. HumanInteraction/  Mønster 2 – FixFailedEmail
-├── 03. Monitor/           Mønster 3 – CheckTicketSales + GetSales
-├── Infrastructure/        Bicep + deploy/teardown-scripts
+Demo-AzureDurableFunctions/
+├── Models/                Shared data types
+├── 00. Chaining/          Pattern 0 – RegisterAttendee
+├── 01. FanOutFanIn/       Pattern 1 – SendHypeMail
+├── 02. HumanInteraction/  Pattern 2 – FixFailedEmail
+├── 03. Monitor/           Pattern 3 – CheckTicketSales + GetSales
+├── Infrastructure/        Bicep + deploy/teardown scripts
 ├── Program.cs
 ├── host.json
 └── local.settings.json
